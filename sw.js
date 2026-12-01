@@ -1,6 +1,6 @@
 // 건강어때 PWA Service Worker
 // 버전 올리면 모든 클라이언트가 자동 업데이트됨
-const SW_VERSION = "v140-pet-profile-feed-into-analyze-recorddata-2026-11-26";
+const SW_VERSION = "v142-food-flow-simplified-auto-analyze-alternatives-chips-2026-11-30";
 
 // install: 즉시 활성화
 self.addEventListener('install', (event) => {

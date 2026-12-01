@@ -601,20 +601,28 @@ ${storeBlock}${storeNameHintBlock}${menuBlock}${memoBlock}${naverBlock}${crowdBl
       "portionLabel": "1공기",
       "needsConfirmation": false,
       "options": ["0.5공기", "1공기", "1.5공기"],
-      "ingredients": [{"name":"쌀"},{"name":"현미"},{"name":"보리"}]
+      "ingredients": [{"name":"쌀"},{"name":"현미"},{"name":"보리"}],
+      "alternatives": ["현미밥","보리밥"]
     },
     {
-      "name": "계란말이",
+      "name": "제육볶음",
       "brand": "",
       "portion": 1,
       "portionLabel": "1접시",
       "needsConfirmation": false,
       "options": ["반접시","1접시","2접시"],
-      "ingredients": [{"name":"계란"},{"name":"당근"},{"name":"파"},{"name":"소금"}]
+      "ingredients": [{"name":"돼지고기","grams":120},{"name":"고추장","grams":15},{"name":"양파","grams":40}],
+      "alternatives": ["고추장불고기","고추장삼겹살"]
     }
   ],
   "sceneNote": "계란말이 · 반찬 위주"
 }
+
+★ alternatives (중요): 사진만으로 100% 확신 어려운 음식이면 **헷갈리는 비슷한 메뉴 2~3개**를 KOREAN_FOOD_DB 표준명으로 넣어라.
+  예: 고추장삼겹살 사진 → alternatives: ["제육볶음","고추장불고기"]
+  예: 칼국수 사진 → alternatives: ["쌀국수","잔치국수"]
+  예: 비빔밥 사진 → alternatives: ["나물밥","영양밥"]
+  명백히 확신하는 음식(공기밥·김치 등)은 []로 빈 배열.
 
 ★ name은 반드시 KOREAN_FOOD_DB 표준 카테고리명 (샐러드/김밥/버거/제육볶음/삼겹살…). brand는 별도 필드.
 ★ ingredients는 필수. 각 재료마다 **name과 grams (그램)** 반드시 포함. 눈에 보이는 주요 재료 3~10개.
