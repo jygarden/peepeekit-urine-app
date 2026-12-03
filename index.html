@@ -4532,14 +4532,15 @@ window.appIcon = function(name, size){
     </div>
 
     <!-- 🧩 랜딩 피커 · 인체용/반려동물용 카드 2개 (처음 진입 시 노출) -->
-    <div id="urineSubjectPicker" style="display:flex!important;flex-direction:column;gap:14px;width:220px;max-width:220px;margin:30px auto 20px;align-items:stretch">
-      <button type="button" onclick="_pickUrineSubject('human')" style="width:220px;height:220px;border-radius:22px;border:0;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#60A5FA 0%,#2563EB 100%);box-shadow:0 7px 18px rgba(37,99,235,.24);transition:transform .1s;padding:0" ontouchstart="this.style.transform='scale(.96)'" ontouchend="this.style.transform=''">
-        <div style="font-size:19px;font-weight:900;color:#FFF;letter-spacing:-.4px;margin-bottom:5px">인체용</div>
-        <div style="font-size:10px;font-weight:800;color:rgba(255,255,255,.88);letter-spacing:2.4px">FOR HUMAN</div>
+    <!-- 🔧 세로 중앙 정렬 · 남는 공간 전부 차지해서 아래 여백 없앰 -->
+    <div id="urineSubjectPicker" style="display:flex!important;flex-direction:column;gap:14px;align-items:center;justify-content:center;min-height:calc(100vh - 230px);padding:20px 0">
+      <button type="button" onclick="_pickUrineSubject('human')" style="width:190px;height:190px;border-radius:22px;border:0;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#60A5FA 0%,#2563EB 100%);box-shadow:0 7px 18px rgba(37,99,235,.24);transition:transform .1s;padding:0" ontouchstart="this.style.transform='scale(.96)'" ontouchend="this.style.transform=''">
+        <div style="font-size:18px;font-weight:900;color:#FFF;letter-spacing:-.4px;margin-bottom:4px">인체용</div>
+        <div style="font-size:9.5px;font-weight:800;color:rgba(255,255,255,.88);letter-spacing:2.2px">FOR HUMAN</div>
       </button>
-      <button type="button" onclick="_pickUrineSubject('pet')" style="width:220px;height:220px;border-radius:22px;border:0;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#FBBF24 0%,#D97706 100%);box-shadow:0 7px 18px rgba(217,119,6,.24);transition:transform .1s;padding:0" ontouchstart="this.style.transform='scale(.96)'" ontouchend="this.style.transform=''">
-        <div style="font-size:19px;font-weight:900;color:#FFF;letter-spacing:-.4px;margin-bottom:5px">반려동물용</div>
-        <div style="font-size:10px;font-weight:800;color:rgba(255,255,255,.88);letter-spacing:2.4px">FOR PET</div>
+      <button type="button" onclick="_pickUrineSubject('pet')" style="width:190px;height:190px;border-radius:22px;border:0;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#FBBF24 0%,#D97706 100%);box-shadow:0 7px 18px rgba(217,119,6,.24);transition:transform .1s;padding:0" ontouchstart="this.style.transform='scale(.96)'" ontouchend="this.style.transform=''">
+        <div style="font-size:18px;font-weight:900;color:#FFF;letter-spacing:-.4px;margin-bottom:4px">반려동물용</div>
+        <div style="font-size:9.5px;font-weight:800;color:rgba(255,255,255,.88);letter-spacing:2.2px">FOR PET</div>
       </button>
     </div>
 
