@@ -638,11 +638,14 @@ ${storeBlock}${storeNameHintBlock}${menuBlock}${memoBlock}${naverBlock}${crowdBl
   "sceneNote": "계란말이 · 반찬 위주"
 }
 
-★ alternatives (중요): 사진만으로 100% 확신 어려운 음식이면 **헷갈리는 비슷한 메뉴 2~3개**를 KOREAN_FOOD_DB 표준명으로 넣어라.
-  예: 고추장삼겹살 사진 → alternatives: ["제육볶음","고추장불고기"]
-  예: 칼국수 사진 → alternatives: ["쌀국수","잔치국수"]
-  예: 비빔밥 사진 → alternatives: ["나물밥","영양밥"]
-  명백히 확신하는 음식(공기밥·김치 등)은 []로 빈 배열.
+★ alternatives (필수 · 반드시 2~3개): 확신 정도와 상관없이 **항상 비슷한 메뉴 2~3개**를 KOREAN_FOOD_DB 표준명으로 넣어라.
+  사용자가 "아 이거 아니고 저거였지" 하고 바꿀 수 있게 미리 후보를 제시하는 게 목적.
+  예: 고추장삼겹살 → alternatives: ["제육볶음","고추장불고기","낙지볶음"]
+  예: 칼국수 → alternatives: ["쌀국수","잔치국수","우동"]
+  예: 비빔밥 → alternatives: ["나물밥","영양밥","제육덮밥"]
+  예: 공기밥(확신해도) → alternatives: ["잡곡밥","현미밥","보리밥"]
+  예: 김치(확신해도) → alternatives: ["깍두기","총각김치","오이소박이"]
+  빈 배열([]) 금지. 반드시 2~3개 채울 것. 메인 음식과 조리법·외형이 비슷한 메뉴로.
 
 ★ name은 반드시 KOREAN_FOOD_DB 표준 카테고리명 (샐러드/김밥/버거/제육볶음/삼겹살…). brand는 별도 필드.
 ★ ingredients는 필수. 각 재료마다 **name과 grams (그램)** 반드시 포함. 눈에 보이는 주요 재료 3~10개.
