@@ -23240,21 +23240,35 @@ async function saveToHistory({ result, recordData, subject }) {
 }
 
 // 히스토리 항목 클릭 → 처음 봤던 결과 화면 그대로 다시 보여주기
+// (옛 기록에 fullResult 없으면 요약만으로 최소 결과 화면 재구성)
 function viewHistoryItem(id) {
   try {
-    const history = JSON.parse(localStorage.getItem('urineHistoryV2')||'[]');
+    // v2 + 옛 pet 히스토리 모두 뒤짐
+    const v2 = JSON.parse(localStorage.getItem('urineHistoryV2')||'[]');
+    const oldPet = JSON.parse(localStorage.getItem('petUrineHistory')||'[]').map(h => ({ ...h, subject: 'pet', name: h.petName }));
+    const history = [...v2, ...oldPet];
     const item = history.find(h => String(h.id) === String(id));
-    if (!item || !item.fullResult) {
-      alert('이 기록은 자세한 정보가 저장되지 않은 옛날 기록이에요. 새 검사부터는 상세 결과가 저장돼요.');
-      return;
-    }
-    // 이미지 복원
+    if (!item) { alert('기록을 찾을 수 없어요.'); return; }
+
+    // 🔁 옛 기록에 fullResult 없으면 최소 요약으로 재구성
+    const result = item.fullResult || {
+      subject: item.subject || 'pet',
+      overallStatus: item.overallStatus || 'normal',
+      summary: item.summary || '이전 검사 기록이에요. 상세 수치는 당시 저장되지 않았어요.',
+      testItems: Array.isArray(item.testItems) ? item.testItems : [],
+      _legacy: true
+    };
+
     imageSrc = item.image || null;
-    currentResult = item.fullResult;
+    currentResult = result;
     subjectMode = item.subject || 'pet';
-    const rec = item.fullRecord || {};
-    const saju = getSajuHealth(rec.birthYear, rec.birthMonth, item.subject);
-    renderResult(item.fullResult, {
+    const rec = item.fullRecord || {
+      name: item.name, petName: item.name, petType: item.petType, region: item.region,
+      birthYear: item.birthYear, birthMonth: item.birthMonth, breed: item.breed,
+      gender: item.gender, environment: item.environment, lifestyle: item.lifestyle
+    };
+    const saju = (typeof getSajuHealth === 'function') ? getSajuHealth(rec.birthYear, rec.birthMonth, item.subject) : null;
+    renderResult(result, {
       subject: item.subject,
       petName: rec.petName, petBreed: rec.breed, petType: rec.petType,
       humanName: rec.name,
@@ -23265,7 +23279,13 @@ function viewHistoryItem(id) {
       saju
     });
     showScreen('screenResult');
-  } catch(e) { alert('기록을 불러올 수 없습니다.'); }
+    if (result._legacy && typeof showPointToast === 'function') {
+      showPointToast('옛 기록 · 요약만 표시됩니다');
+    }
+  } catch(e) {
+    console.error('[viewHistoryItem]', e);
+    alert('기록을 불러올 수 없습니다. 다시 시도해주세요.');
+  }
 }
 
 function renderHistory() {
@@ -23298,15 +23318,16 @@ function renderHistory() {
         : h.petType === 'dog' ? '🐶'
         : h.petType === 'cat' ? '🐱' : '🐾';
       const status = h.overallStatus||'normal';
-      const hasFullResult = h.fullResult ? '' : 'opacity:.7';
-      const clickAttr = h.fullResult ? `onclick="viewHistoryItem('${h.id}')"` : '';
+      // 🔁 fullResult 없어도 요약으로 볼 수 있게 항상 클릭 가능하게
+      const hasFullResult = h.fullResult ? '' : 'opacity:.85';
+      const clickAttr = `onclick="viewHistoryItem('${h.id}')"`;
       // 점수 계산 (있으면)
       const score = h.fullResult ? calculateHealthScore(h.fullResult.testItems) : null;
       const scoreBadge = score !== null ? `<span class="history-score">💯 ${score}</span>` : '';
       return `
         <div class="history-item" ${clickAttr} style="${hasFullResult}">
           <div class="history-header">
-            <div class="history-pet">${subjectIcon} ${h.name||'이름 없음'}${scoreBadge}${h.fullResult ? ' <span style="font-size:11px;color:#6366f1;font-weight:600">› 자세히</span>' : ''}</div>
+            <div class="history-pet">${subjectIcon} ${h.name||'이름 없음'}${scoreBadge} <span style="font-size:11px;color:#6366f1;font-weight:600">› 자세히</span></div>
             <div class="history-date">${dateStr}</div>
           </div>
           <div class="history-info">${h.region||''} ${h.region?'·':''} ${h.summary||''}</div>
