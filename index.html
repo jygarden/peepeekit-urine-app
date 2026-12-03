@@ -14574,6 +14574,7 @@ function updateCollapseBadges(r) {
 // ════════════════════════════════════════════════════════════════
 function renderCompareCard(r, info) {
   const wrap = document.getElementById('compareWrap');
+  if (!wrap) return;  // 🔁 v139 이후 제거됨 · 안전 가드
   wrap.innerHTML = '';
   try {
     const history = JSON.parse(localStorage.getItem('urineHistoryV2')||'[]');
@@ -22537,6 +22538,7 @@ function getGradeInfo(score) {
 }
 function renderHealthScore(r) {
   const card = document.getElementById('healthScoreCard');
+  if (!card) return;  // 🔁 v139 이후 UI 제거됨 · 호출돼도 안전하게 노옵
   const score = calculateHealthScore(r.testItems);
   if (score === null) {
     card.style.display = 'none';
@@ -22592,17 +22594,35 @@ function switchTrend(filter) {
 }
 function renderTrendChart() {
   const section = document.getElementById('trendSection');
+  if (!section) return;
   try {
     const history = JSON.parse(localStorage.getItem('urineHistoryV2')||'[]');
     let filtered = history.filter(h => h.fullResult);
     if (currentTrendFilter === 'pet') filtered = filtered.filter(h => h.subject !== 'human');
     if (currentTrendFilter === 'human') filtered = filtered.filter(h => h.subject === 'human');
-    if (filtered.length < 2) {
-      section.style.display = 'none';
-      return;
-    }
+    // 전체 기록이 2개 미만이면 섹션 자체 숨김 (초기 상태)
+    const allHasFull = history.filter(h => h.fullResult).length;
+    if (allHasFull < 2) { section.style.display = 'none'; return; }
+    // 👇 필터 결과만 부족한 경우는 섹션은 유지하고 그래프 자리에 안내 (사라지지 않게)
     section.style.display = 'block';
     document.getElementById('trendCount').textContent = filtered.length + '회';
+    if (filtered.length < 2) {
+      if (trendChartInstance) { try { trendChartInstance.destroy(); } catch(e){} trendChartInstance = null; }
+      const wrap = section.querySelector('.trend-chart-wrap');
+      if (wrap) {
+        const label = currentTrendFilter === 'human' ? '사람' : currentTrendFilter === 'pet' ? '반려동물' : '전체';
+        wrap.innerHTML = `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#94A3B8;font-size:12.5px;font-weight:700;text-align:center;line-height:1.6">
+          ${label} 기록이 아직 ${filtered.length}회뿐이에요<br>
+          <span style="font-size:11px;color:#CBD5E1;font-weight:600">2회 이상이면 추세 그래프가 나와요</span>
+        </div>`;
+      }
+      return;
+    }
+    // 그래프 다시 그리기 전에 wrap 안의 안내 텍스트 → canvas 복원
+    const wrap = section.querySelector('.trend-chart-wrap');
+    if (wrap && !wrap.querySelector('canvas')) {
+      wrap.innerHTML = '<canvas id="trendChart"></canvas>';
+    }
     // 시간 오래된 순으로 정렬 (그래프 왼쪽이 과거)
     filtered = filtered.slice().reverse();
     const labels = filtered.map(h => {
