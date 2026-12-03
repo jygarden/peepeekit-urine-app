@@ -4531,8 +4531,20 @@ window.appIcon = function(name, size){
       </div>
     </div>
 
-    <!-- 🔀 인체/반려동물 세그먼티드 토글 (피칭 핵심 · 펫보험 대화 명분) -->
-    <div id="urineSubjectToggle" style="background:#FFF;border-radius:14px;padding:5px;display:grid;grid-template-columns:1fr 1fr;gap:4px;box-shadow:0 2px 8px rgba(0,0,0,.05);margin-bottom:14px">
+    <!-- 🧩 랜딩 피커 · 인체용/반려동물용 큰 카드 2개 (처음 진입 시 노출) -->
+    <div id="urineSubjectPicker" style="display:flex;flex-direction:column;gap:14px;max-width:280px;margin:40px auto 30px">
+      <button type="button" onclick="_pickUrineSubject('human')" style="aspect-ratio:1/1;border-radius:22px;border:0;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#60A5FA 0%,#2563EB 100%);box-shadow:0 8px 22px rgba(37,99,235,.25);transition:transform .1s" ontouchstart="this.style.transform='scale(.96)'" ontouchend="this.style.transform=''">
+        <div style="font-size:19px;font-weight:900;color:#FFF;letter-spacing:-.4px;margin-bottom:5px">인체용</div>
+        <div style="font-size:10px;font-weight:800;color:rgba(255,255,255,.88);letter-spacing:2.4px">FOR HUMAN</div>
+      </button>
+      <button type="button" onclick="_pickUrineSubject('pet')" style="aspect-ratio:1/1;border-radius:22px;border:0;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#FBBF24 0%,#D97706 100%);box-shadow:0 8px 22px rgba(217,119,6,.25);transition:transform .1s" ontouchstart="this.style.transform='scale(.96)'" ontouchend="this.style.transform=''">
+        <div style="font-size:19px;font-weight:900;color:#FFF;letter-spacing:-.4px;margin-bottom:5px">반려동물용</div>
+        <div style="font-size:10px;font-weight:800;color:rgba(255,255,255,.88);letter-spacing:2.4px">FOR PET</div>
+      </button>
+    </div>
+
+    <!-- 🔀 상단 세그먼티드 토글 (피커로 진입 후에만 노출 · 빠른 전환용) -->
+    <div id="urineSubjectToggle" style="display:none;background:#FFF;border-radius:14px;padding:5px;grid-template-columns:1fr 1fr;gap:4px;box-shadow:0 2px 8px rgba(0,0,0,.05);margin-bottom:14px">
       <button type="button" id="urineSegHuman" onclick="_switchUrineSubject('human')" style="border:0;background:#0F172A;color:#FFF;padding:11px 10px;border-radius:10px;font-size:13.5px;font-weight:900;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px;letter-spacing:-.2px;box-shadow:0 2px 6px rgba(15,23,42,.2)">
         👤 인체용 <span style="font-size:10px;font-weight:700;padding:2px 6px;background:rgba(255,255,255,.2);border-radius:999px">10</span>
       </button>
@@ -6636,7 +6648,12 @@ function showScreen(id) {
   // 홈 진입 시 카드 정보·최근 기록 갱신 + 리마인더 체크 + 물 위젯 + 스트릭·체크인
   if (id === 'screenHome') { updateHomeStats(); refreshPointsBadge(); checkReminder(); try{ renderHomeWaterWidget(); }catch(e){} try{ initDailyCheckin(); }catch(e){} try{ _v22UpdateStepUI(); }catch(e){} try{ _v22CheckSmartReminders(); }catch(e){} }
   // 촬영 화면 첫 진입 시 팁 표시 + 프로필 배너 렌더링
-  if (id === 'screenCapture') { maybeShowCaptureTip(); try { renderCaptureProfileBanner(); } catch(e){} }
+  if (id === 'screenCapture') {
+    maybeShowCaptureTip();
+    try { renderCaptureProfileBanner(); } catch(e){}
+    // 🧩 소변검사 진입 시 항상 피커 먼저 노출 (사용자 요청)
+    try { _resetUrineSubjectPicker(); } catch(e){}
+  }
   // 식단 사진 화면 진입 시 프로필 배너 + GPS 미리 시작 (매장 태그 정렬용)
   if (id === 'screenFoodCapture') {
     try { renderCaptureProfileBanner(); } catch(e){}
@@ -22219,6 +22236,29 @@ function _updatePetProfileChip(data) {
   if (data.age) parts.push(data.age + '살');
   if (data.weight) parts.push(data.weight + 'kg');
   chip.textContent = parts.length ? parts.join(' · ') : '🐾 반려동물 (탭해서 정보 입력)';
+}
+
+// 🧩 랜딩 피커 핸들러 · 큰 카드 2개 → 하나 선택하면 피커 숨기고 촬영 UI 노출
+function _pickUrineSubject(mode) {
+  const picker = document.getElementById('urineSubjectPicker');
+  const toggle = document.getElementById('urineSubjectToggle');
+  const body = document.getElementById('urineCaptureBody');
+  if (picker) picker.style.display = 'none';
+  if (toggle) toggle.style.display = 'grid';
+  if (body) body.style.display = 'block';
+  _switchUrineSubject(mode);
+}
+
+// 🔙 "대상 바꾸기" · 피커로 되돌리기
+function _resetUrineSubjectPicker() {
+  const picker = document.getElementById('urineSubjectPicker');
+  const toggle = document.getElementById('urineSubjectToggle');
+  const body = document.getElementById('urineCaptureBody');
+  const empty = document.getElementById('urinePetEmpty');
+  if (picker) picker.style.display = 'flex';
+  if (toggle) toggle.style.display = 'none';
+  if (body) body.style.display = 'none';
+  if (empty) empty.style.display = 'none';
 }
 
 // 🔀 소변검사 상단 세그먼티드 토글 핸들러 (피칭 핵심 · 펫보험 명분)
