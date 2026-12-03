@@ -321,18 +321,21 @@ function buildEvidence({ naverHints, crowdHints, storeInfo, claims, menuCandidat
 
 // ═══ DETECT MODE · 음식 인식 + 양 추정 (+ 매장·브랜드 시 네이버 · 크라우드 힌트) ═══
 async function runDetect({ apiKey, imageB64, target, userMemo, store, res }) {
+  console.time('[analyze-food] total-detect');
   // 매장 태그가 있으면 매장 상호명 우선, 없으면 memo 사용
   const searchQuery = store ? store.title : userMemo;
-  // 브랜드·메뉴 힌트가 있으면 병렬로 네이버 블로그 (일반 후기 + 메뉴 전용) + 크라우드 조회
+  // ⚡ v142 최적화: 네이버 블로그·크라우드는 매장이 명시적으로 있을 때만 조회
+  //    (일반 메모만 있을 때는 Gemini 호출을 지연시키지 않도록 스킵)
   let naverHints = null, menuHints = null, crowdHints = null;
-  if (searchQuery && searchQuery.length >= 2 && target !== 'pet') {
-    // 매장이면 메뉴 전용 쿼리 추가 ("{매장명} 메뉴")
-    const menuQuery = store ? `${store.title} 메뉴 추천` : null;
+  if (store && searchQuery && searchQuery.length >= 2 && target !== 'pet') {
+    console.time('[analyze-food] naver+crowd');
+    const menuQuery = `${store.title} 메뉴 추천`;
     [naverHints, menuHints, crowdHints] = await Promise.all([
       fetchNaverBlogHints(searchQuery),
-      menuQuery ? fetchNaverBlogHints(menuQuery) : Promise.resolve(null),
+      fetchNaverBlogHints(menuQuery),
       fetchCrowdHints(searchQuery, searchQuery)
     ]);
+    console.timeEnd('[analyze-food] naver+crowd');
   }
   const claims = extractNutritionClaims(naverHints);
   // 🎯 메뉴 후보 추출 (일반 후기 + 메뉴 전용 쿼리 결과 통합)
@@ -342,6 +345,7 @@ async function runDetect({ apiKey, imageB64, target, userMemo, store, res }) {
 
   const prompt = target === 'pet' ? buildPetFoodDetectPrompt() : buildHumanFoodDetectPrompt(userMemo, naverHints, crowdHints, store, claims, menuCandidates);
 
+  console.time('[analyze-food] gemini-detect');
   const r = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
     {
@@ -352,10 +356,15 @@ async function runDetect({ apiKey, imageB64, target, userMemo, store, res }) {
           { text: prompt },
           { inline_data: { mime_type: 'image/jpeg', data: imageB64 } }
         ]}],
-        generationConfig: { temperature: 0.1 }
+        generationConfig: {
+          temperature: 0.1,
+          maxOutputTokens: 2048,
+          thinkingConfig: { thinkingBudget: 0 }  // ⚡ thinking 끄기 · 3~5초 단축
+        }
       })
     }
   );
+  console.timeEnd('[analyze-food] gemini-detect');
 
   const data = await r.json();
   if (data.error) return res.status(500).json({ error: data.error.message });
@@ -370,6 +379,7 @@ async function runDetect({ apiKey, imageB64, target, userMemo, store, res }) {
   // 매장 태그·근거 뱃지 데이터 첨부 (프론트 결과 페이지가 활용)
   if (store) parsed.storeTag = store;
   if (evidence && evidence.length) parsed.evidence = evidence;
+  console.timeEnd('[analyze-food] total-detect');
   return res.status(200).json(parsed);
 }
 
@@ -398,7 +408,11 @@ async function runAnalyze({ apiKey, target, confirmedFoods, mealTime, userProfil
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }]}],
-        generationConfig: { temperature: 0.4 }
+        generationConfig: {
+          temperature: 0.4,
+          maxOutputTokens: 2048,
+          thinkingConfig: { thinkingBudget: 0 }
+        }
       })
     }
   );
@@ -417,6 +431,12 @@ async function runAnalyze({ apiKey, target, confirmedFoods, mealTime, userProfil
   parsed.mealTime = mealTime || null;
   parsed.disclaimer = parsed.disclaimer ||
     '이 결과는 참고용이며 진단이 아닙니다. 지속되는 이상 증상은 전문가와 상담하세요.';
+
+  // 🎯 반영된 목표를 결과에 포함 → 프론트가 "이 목표 기준 분석" 뱃지 표시
+  const _goalIds = Array.isArray(userGoal)
+    ? userGoal
+    : (typeof userGoal === 'string' ? userGoal.split(',').map(s=>s.trim()).filter(Boolean) : []);
+  if (_goalIds.length) parsed.appliedGoals = _goalIds;
 
   // 매장 태그·근거 뱃지 데이터 첨부
   if (store) parsed.storeTag = store;
@@ -643,7 +663,7 @@ ${storeBlock}${storeNameHintBlock}${menuBlock}${memoBlock}${naverBlock}${crowdBl
 
 // ═══ HUMAN · ANALYZE PROMPT ═══
 function buildHumanFoodAnalyzePrompt({ confirmedFoods, mealTime, userProfile, todayMeals, userMemo, store, claims, userGoal }) {
-  // 🎯 사용자 목표 블록
+  // 🎯 사용자 목표 블록 · CSV/배열 복수 선택 대응
   const goalLabels = {
     weight_loss: '체중 감량 (다이어트) · 저칼로리·고단백·저지방 중심 · 1일 TDEE-500',
     muscle_gain: '근육 증량 (벌크업) · 고단백 (체중×1.6g 이상)·충분한 칼로리',
@@ -652,15 +672,48 @@ function buildHumanFoodAnalyzePrompt({ confirmedFoods, mealTime, userProfile, to
     wellness: '웰빙 (장 건강·면역) · 저염·저당·식이섬유·발효식품',
     disease_mgmt: '생활습관 질환 관리 · 저당(GI<55)·저염(2000mg↓)·저지방'
   };
-  const goalBlock = userGoal && goalLabels[userGoal] ? `
+  // 🎯 목표별 메뉴 pool · 모델이 nextAction.suggestions 에서 고르는 범위
+  const goalMenuPool = {
+    weight_loss: '샐러드·연어회덮밥·닭가슴살덮밥·회덮밥·순두부찌개·곤드레밥·콩나물국밥·물냉면·그릭요거트+과일·두부스테이크',
+    muscle_gain: '제육덮밥·돈까스·연어회세트·스테이크·장어덮밥·소고기덮밥·회덮밥·불고기·삼겹살·닭가슴살샐러드(곱빼기)',
+    balance: '비빔밥·연어덮밥·순두부찌개·김치찌개·제육덮밥·백반·국밥·칼국수·회덮밥·샐러드+밥',
+    nutrition: '회덮밥·연어회·시금치나물밥·미역국+밥·콩나물국밥·비빔밥·브로콜리샐러드·견과류요거트·시리얼+우유·훈제연어샐러드',
+    wellness: '된장찌개·청국장·콩나물국밥·나물비빔밥·순두부찌개·미역국+밥·그릭요거트+견과류·녹차오차즈케·채소비빔국수·연어샐러드',
+    disease_mgmt: '순두부찌개(싱겁게)·콩나물국밥(간 약하게)·나물비빔밥·회덮밥(간장 별도)·물냉면(육수 적게)·두부스테이크·구운생선정식·채소오븐구이'
+  };
+  const goalKeyRules = {
+    weight_loss: '• 밥 양 줄이기(공기→반공기) · 튀김·크림·마요 자제 · 단백질은 유지',
+    muscle_gain: '• 단백질 메인(고기·생선·계란) 2배 · 탄수 충분히 · 야식 전 단백질 쉐이크 가능',
+    balance: '• 탄수·단백·채소 1:1:1 · 특정 영양소 편중 X · 간식 최소화',
+    nutrition: '• 색깔 다양한 채소·과일 · 생선·견과류·발효식품 포함 · 결핍 의심 영양소 특정',
+    wellness: '• 저염(2000mg↓) · 저당 · 식이섬유 25g↑ · 발효식품 매일 · 가공식품 최소',
+    disease_mgmt: '• 나트륨 1500mg↓ · 포화지방·설탕 피하기 · 저GI 탄수 선택 · 염분 별도 안 넣기'
+  };
+  // CSV("weight_loss,wellness") 또는 배열 모두 파싱
+  const goalIds = Array.isArray(userGoal)
+    ? userGoal
+    : (typeof userGoal === 'string' ? userGoal.split(',').map(s=>s.trim()).filter(Boolean) : []);
+  const validGoals = goalIds.filter(id => goalLabels[id]);
+  const goalBlock = validGoals.length ? `
 
-【이용자 목표 · 코멘트에 반드시 반영】
-"${goalLabels[userGoal]}"
+【이용자 목표 · 코멘트·추천에 반드시 반영 (복수 선택 시 모두 균형 있게)】
+${validGoals.map(id => `- ${goalLabels[id]}`).join('\n')}
 
-👉 지금 끼니가 이 목표에 **얼마나 맞는지**를 코멘트·조언에 **구체적으로** 언급해.
-   예 (체중감량): "오늘 끼니 kcal 좀 많아요. 밥 반 공기로 줄여볼까요?"
-   예 (근육증량): "단백질 25g · 좋아요. 근데 kcal 조금 더 올리면 좋을 듯."
-   예 (웰빙): "나트륨 1200mg · 조금 짭니다. 다음 끼니는 심심하게."
+【목표별 핵심 규칙】
+${validGoals.map(id => goalKeyRules[id]).join('\n')}
+
+【목표에 맞는 추천 메뉴 pool · nextAction.suggestions 는 여기서 2개 고르기】
+${validGoals.map(id => `[${id}] ${goalMenuPool[id]}`).join('\n')}
+
+👉 코멘트 예시:
+   체중감량: "오늘 kcal 조금 많아요. 밥 반 공기로 줄여볼까요?"
+   근육증량: "단백질 25g · 좋아요. kcal 조금 더 올리면 더 완벽."
+   웰빙: "나트륨 1200mg · 조금 짭니다. 다음 끼니는 심심하게."
+   질환관리: "저염 기준 거의 맞아요. 반찬 간장 더 뿌리지 마세요."
+   복수 목표: "체중감량+웰빙 기준 — 칼로리는 괜찮은데 나트륨만 조금 높아요."
+
+👉 nextAction.suggestions 는 반드시 위 메뉴 pool 에서 골라라. 목표와 안 맞는 메뉴 금지.
+   (예: weight_loss 인데 삼겹살·돈까스·곱창 추천 금지)
 ` : '';
 
   // 매장 힌트는 이미 detect에서 반영됐지만 analyze에서도 카테고리 컨텍스트 유지

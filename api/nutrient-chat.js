@@ -38,7 +38,8 @@ module.exports = async function handler(req, res) {
           generationConfig: {
             temperature: 0.5,
             maxOutputTokens: 2048,
-            responseMimeType: 'application/json'
+            responseMimeType: 'application/json',
+            thinkingConfig: { thinkingBudget: 0 }
           }
         })
       }

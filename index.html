@@ -19782,9 +19782,42 @@ function _ringColor(pct) {
 // 🎯 식사 분석 결과 · 한눈 요약 블록 v3 (Phase 8 UX)
 // Blue Hero + 원형 프로그레스 4개 + 부족 영양소 + 다음 끼 가이드 + CTA
 // ═══════════════════════════════════════════════════════════
+// 🎯 목표 뱃지 렌더 · appliedGoals(["weight_loss","wellness"]) → 상단에 칩으로 노출
+function _renderGoalBadgeHtml(appliedGoals) {
+  if (!Array.isArray(appliedGoals) || !appliedGoals.length) return '';
+  const META = {
+    weight_loss: { e:'🏃‍♀️', t:'체중 감량' },
+    muscle_gain: { e:'💪', t:'근육 증량' },
+    balance:     { e:'⚖️', t:'건강 유지' },
+    nutrition:   { e:'🌿', t:'영양소 보충' },
+    wellness:    { e:'🧘', t:'웰빙 식단' },
+    disease_mgmt:{ e:'🩺', t:'질환 관리' }
+  };
+  const chips = appliedGoals.filter(id => META[id]).map(id =>
+    `<span style="display:inline-flex;align-items:center;gap:4px;background:#FFF;color:#1E40AF;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:800;border:1px solid #DBEAFE"><span>${META[id].e}</span><span>${META[id].t}</span></span>`
+  ).join('');
+  if (!chips) return '';
+  return `<div style="display:flex;align-items:center;gap:7px;background:linear-gradient(135deg,#EFF6FF,#DBEAFE);border:1px solid #BFDBFE;border-radius:12px;padding:10px 13px;margin-bottom:10px;flex-wrap:wrap">
+    <span style="font-size:11px;font-weight:900;color:#1E3A8A;letter-spacing:.3px">🎯 내 목표 기준 분석</span>
+    ${chips}
+  </div>`;
+}
+
 function _renderFoodSummaryBlock(r) {
   const container = document.getElementById('foodResultSummary');
   if (!container) return;
+  // 🎯 상단 목표 뱃지 (appliedGoals 가 백엔드에서 왔을 때만)
+  try {
+    const existingBadge = document.getElementById('_goalAppliedBadge');
+    if (existingBadge) existingBadge.remove();
+    const badgeHtml = _renderGoalBadgeHtml(r.appliedGoals || _parseGoals(localStorage.getItem('userGoal')||''));
+    if (badgeHtml) {
+      const wrap = document.createElement('div');
+      wrap.id = '_goalAppliedBadge';
+      wrap.innerHTML = badgeHtml;
+      container.parentNode.insertBefore(wrap, container);
+    }
+  } catch(e){}
 
   // 🔑 실제 데이터 소스 · r.nutrition (매크로) + r.micronutrients (미세)
   const n = r.nutrition || {};

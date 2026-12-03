@@ -426,7 +426,8 @@ async function callGemini(apiKey, model, prompt, imageB64) {
     generationConfig: {
       temperature: 0.1,
       maxOutputTokens: 4096,
-      responseMimeType: 'application/json'
+      responseMimeType: 'application/json',
+      thinkingConfig: { thinkingBudget: 0 }
     }
   };
 

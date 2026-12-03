@@ -49,7 +49,11 @@ module.exports = async function handler(req, res) {
             { text: prompt },
             { inline_data: { mime_type: 'image/jpeg', data: imageB64 } }
           ]}],
-          generationConfig: { temperature: 0.1 }
+          generationConfig: {
+            temperature: 0.1,
+            maxOutputTokens: 2048,
+            thinkingConfig: { thinkingBudget: 0 }
+          }
         })
       }
     );
