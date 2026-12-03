@@ -14938,6 +14938,7 @@ function _petSubmitShots() {
     window.petFoodMultiShots = shots.map(([slot, s]) => ({ slot: parseInt(slot), label: s.label, b64: s.b64 }));
     if (document.getElementById('foodPreviewImg')) document.getElementById('foodPreviewImg').src = first.dataUrl;
     showScreen('screenFoodPreview');
+    setTimeout(() => { try { if (typeof analyzeFood === 'function') analyzeFood(); } catch(e){} }, 150);
   } catch(e) { console.error(e); alert('사진을 준비하지 못했어요. 다시 시도해주세요.'); }
 }
 
@@ -14959,9 +14960,9 @@ function selectFoodTarget(target) {
   const petBlock = document.getElementById('foodPetBlock');
   if (humanBlock) humanBlock.style.display = isPet ? 'none' : 'block';
   if (petBlock)   petBlock.style.display   = isPet ? 'block' : 'none';
-  // 🏪 매장 태그는 사람 식단에만 해당 · 반려동물 사료엔 숨김
+  // 🏪 매장 태그는 항상 숨김 (사용자 요청 · v141)
   const brandCard = document.getElementById('foodBrandPreCard');
-  if (brandCard) brandCard.style.display = isPet ? 'none' : 'block';
+  if (brandCard) brandCard.style.display = 'none';
   const mapSheet = document.getElementById('v22MapSheet');
   if (mapSheet && isPet) mapSheet.style.display = 'none';
   // CTA 토글
@@ -15122,6 +15123,8 @@ function handleFoodFile(input) {
     document.getElementById('foodPreviewImg').src = compressed;
     document.getElementById('foodErrorBox').classList.remove('show');
     showScreen('screenFoodPreview');
+    // 🚀 갤러리에서 선택한 사진도 자동 분석 시작
+    setTimeout(() => { try { if (typeof analyzeFood === 'function') analyzeFood(); } catch(e){} }, 150);
   }).catch(e => {
     console.error('[handleFoodFile]', e);
     alert('사진 로드 실패: ' + (e.message || '알 수 없는 오류'));
@@ -27932,6 +27935,7 @@ function handleKidsMealFile(event) {
     document.getElementById('foodPreviewImg').src = compressed;
     document.getElementById('foodErrorBox').classList.remove('show');
     showScreen('screenFoodPreview');
+    setTimeout(() => { try { if (typeof analyzeFood === 'function') analyzeFood(); } catch(e){} }, 150);
   }).catch(e => {
     console.error('[handleKidsMealFile]', e);
     alert('사진 로드 실패: ' + (e.message || '알 수 없는 오류'));
