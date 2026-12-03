@@ -2190,7 +2190,8 @@ window.appIcon = function(name, size){
     .trend-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
     .trend-title{font-size:13px;font-weight:800;color:#1D1D1F;letter-spacing:-.3px;display:flex;align-items:center;gap:6px}
     .trend-count{font-size:10.5px;color:#6366f1;background:rgba(99,102,241,.10);padding:3px 9px;border-radius:999px;font-weight:700}
-    .trend-chart-wrap{position:relative;height:180px;margin:0 -4px}
+    .trend-chart-wrap{position:relative;height:180px;margin:0 -4px;pointer-events:none}
+    .trend-chart-wrap canvas{width:100%!important;height:100%!important;display:block}
     .trend-tabs{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;padding-bottom:2px}
     .trend-tab{padding:6px 12px;background:#F1F5F9;border:none;border-radius:999px;font-size:11px;font-weight:700;color:#64748b;cursor:pointer;white-space:nowrap;flex-shrink:0;font-family:inherit;transition:all .2s}
     .trend-tab.active{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;box-shadow:0 2px 6px rgba(99,102,241,.3)}
@@ -22636,18 +22637,12 @@ function renderTrendChart() {
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        // 🚫 터치·클릭·호버 이벤트 전부 끔 (클릭 시 그래프 사라지는 버그 방지)
+        events: [],
+        animation: false,
         plugins: {
           legend: { display: false },
-          tooltip: {
-            backgroundColor: 'rgba(29,29,31,.92)',
-            padding: 10,
-            cornerRadius: 8,
-            titleFont: { family: 'Gowun Dodum', size: 12 },
-            bodyFont: { family: 'Gowun Dodum', size: 12 },
-            callbacks: {
-              label: (ctx) => ctx.parsed.y + '점'
-            }
-          }
+          tooltip: { enabled: false }
         },
         scales: {
           y: { min: 0, max: 100, ticks: { stepSize: 25, font:{family:'Gowun Dodum', size: 10}, color:'#94a3b8' }, grid:{color:'#f1f5f9'} },
