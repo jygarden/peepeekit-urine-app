@@ -22828,8 +22828,12 @@ function _renderFocusAndReExamCTA(r, info) {
   const pct = r.percentileNote || '';
 
   // 2️⃣ 집중 관찰 포인트 (focusWatchPoints · 정상이어도 최소 2개)
+  // 🚫 100점(전 항목 정상)이면 집중관찰 표시 안 함 — 신뢰성 확보
+  const _items = r.testItems || [];
+  const _allNormal = _items.length > 0 && _items.every(i => i.status === 'normal');
+  const _isPerfect = _allNormal && Number(score) >= 100;
   let focusHtml = '';
-  if (Array.isArray(r.focusWatchPoints) && r.focusWatchPoints.length) {
+  if (!_isPerfect && Array.isArray(r.focusWatchPoints) && r.focusWatchPoints.length) {
     focusHtml = r.focusWatchPoints.slice(0, 3).map(fp => `
       <div style="padding:9px 11px;background:#FFF7ED;border-left:3px solid #F59E0B;border-radius:6px;margin-top:6px">
         <div style="font-size:12px;font-weight:900;color:#78350F">${_safe(fp.name)} <span style="color:#B45309;font-weight:700">${_safe(fp.value||'')}</span></div>
@@ -22838,7 +22842,10 @@ function _renderFocusAndReExamCTA(r, info) {
   }
 
   // 3️⃣ 재검사 사유 (nextCheckReason)
-  const reExamReason = r.nextCheckReason || '수치는 하루 중에도 변동이 있어요. 3회는 측정해야 내 기준선이 잡혀요.';
+  // 100점이면 긍정 메시지로 덮어씀 (AI가 뽑은 경고성 사유 무시)
+  const reExamReason = _isPerfect
+    ? '전 항목 정상이에요. 정기 측정으로 지금 컨디션 유지하세요.'
+    : (r.nextCheckReason || '수치는 하루 중에도 변동이 있어요. 3회는 측정해야 내 기준선이 잡혀요.');
 
   box.innerHTML = `
     <!-- 건강 등급 + 백분위 -->
