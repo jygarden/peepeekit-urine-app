@@ -2995,7 +2995,7 @@ window.appIcon = function(name, size){
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6m0 0l-4 4m4-4l4 4M5 16a7 7 0 0 0 14 0"/></svg>
               <span class="mcard-tag" id="metricGlucoseTag" style="display:none;font-size:8.5px;font-weight:900;padding:2px 5px;border-radius:5px"></span>
             </div>
-            <div style="font-size:9.5px;color:#52698F;font-weight:800">공복혈당</div>
+            <div style="font-size:9.5px;color:#52698F;font-weight:800">혈당</div>
             <div style="font-size:17px;font-weight:900;margin-top:1px" id="metricGlucoseVal">— <span style="font-size:10px;color:#52698F;font-weight:700">mg/dL</span></div>
             <svg viewBox="0 0 90 20" preserveAspectRatio="none" style="width:100%;height:18px;margin-top:3px" id="metricGlucoseSpark"><polyline points="" stroke="#2563EB" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
             <div style="font-size:9.5px;font-weight:800;margin-top:2px;color:#2563EB" id="metricGlucoseChg">입력 ›</div>
@@ -24338,8 +24338,8 @@ async function _safePrompt(title, placeholder, defaultVal) {
 
 function openGlucoseMeasureSheet() {
   _openInlineInputSheet({
-    title: '💉 공복 혈당 입력',
-    fields: [{ id:'glu', label:'공복 혈당', unit:'mg/dL', hint:'정상 70-100', min:30, max:500 }],
+    title: '💉 혈당 입력',
+    fields: [{ id:'glu', label:'혈당', unit:'mg/dL', hint:'정상 70-100', min:30, max:500 }],
     onSave: async (vals) => {
       const num = parseFloat(vals.glu);
       if (!num || num < 30 || num > 500) { alert('30-500 범위'); return false; }
@@ -24984,7 +24984,7 @@ function _renderAnalyzeGlucose(box, logs) {
   box.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:6px">
       <div>
-        <div style="font-size:10.5px;color:#52698F;font-weight:800">공복 혈당 (최근)</div>
+        <div style="font-size:10.5px;color:#52698F;font-weight:800">혈당 (최근)</div>
         <div style="font-size:30px;font-weight:900;line-height:1">${latest != null ? latest : '—'}<small style="font-size:14px;color:#52698F;font-weight:700">${latest != null ? 'mg/dL' : ''}</small></div>
         ${avg != null ? `<div style="font-size:11px;color:#10B981;font-weight:800;margin-top:2px">${values.length}회 평균 ${avg}</div>` : '<div style="font-size:10px;color:#94A3B8;font-weight:700;margin-top:2px">측정 시작</div>'}
       </div>
@@ -27109,7 +27109,7 @@ const QUIZ_DATA = [
 
   // ═══════ 💚 건강 확장 (20+) ═══════
   { cat:'건강', q:'정상 혈압 수치는?', options:['120/80 이하','140/90 이하','160/100 이하'], answer:0, explain:'정상 혈압은 수축기 120 미만, 이완기 80 미만이에요. 140/90 넘으면 고혈압.' },
-  { cat:'건강', q:'공복 혈당 정상 범위?', options:['60-99 mg/dL','100-125 mg/dL','126 이상'], answer:0, explain:'공복 혈당 100 미만이 정상, 100-125는 공복혈당장애, 126 이상은 당뇨병 의심이에요.' },
+  { cat:'건강', q:'혈당 정상 범위?', options:['60-99 mg/dL','100-125 mg/dL','126 이상'], answer:0, explain:'혈당 100 미만이 정상, 100-125는 경계, 126 이상은 당뇨병 의심이에요.' },
   { cat:'건강', q:'BMI 정상 범위 (아시아 기준)?', options:['18.5-22.9','23-25','25-30'], answer:0, explain:'아시아인 BMI 정상은 18.5-22.9예요. 23 이상 과체중, 25 이상 비만입니다.' },
   { cat:'건강', q:'스트레스 호르몬 이름?', options:['도파민','코르티솔','세로토닌'], answer:1, explain:'코르티솔이 대표 스트레스 호르몬이에요. 만성적으로 높으면 복부비만·불면·면역 저하 유발.' },
   { cat:'건강', q:'수면 사이클 1주기는?', options:['30분','90분','2시간'], answer:1, explain:'90분 주기로 렘·비렘 수면이 반복돼요. 90분 배수로 자면 개운함을 느껴요.' },
@@ -34098,7 +34098,7 @@ async function mrsFeedback(action) {
       <div id="rptMetricsGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
         <div style="padding:9px 10px;background:#F8FAFC;border-radius:8px"><div style="font-size:10px;color:#52698F;font-weight:800">체지방</div><div id="rptChgBodyfat" style="font-size:15px;font-weight:900">—</div></div>
         <div style="padding:9px 10px;background:#F8FAFC;border-radius:8px"><div style="font-size:10px;color:#52698F;font-weight:800">근육량</div><div id="rptChgMuscle" style="font-size:15px;font-weight:900">—</div></div>
-        <div style="padding:9px 10px;background:#F8FAFC;border-radius:8px"><div style="font-size:10px;color:#52698F;font-weight:800">공복혈당</div><div id="rptChgGlucose" style="font-size:15px;font-weight:900">—</div></div>
+        <div style="padding:9px 10px;background:#F8FAFC;border-radius:8px"><div style="font-size:10px;color:#52698F;font-weight:800">혈당</div><div id="rptChgGlucose" style="font-size:15px;font-weight:900">—</div></div>
         <div style="padding:9px 10px;background:#F8FAFC;border-radius:8px"><div style="font-size:10px;color:#52698F;font-weight:800">혈압</div><div id="rptChgBp" style="font-size:15px;font-weight:900">—</div></div>
       </div>
     </div>

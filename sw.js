@@ -1,6 +1,6 @@
 // 건강어때 PWA Service Worker
 // 버전 올리면 모든 클라이언트가 자동 업데이트됨
-const SW_VERSION = "v152-urine-picker-190px-vertically-centered-2026-12-03";
+const SW_VERSION = "v153-glucose-label-remove-fasting-prefix-2026-12-04";
 
 // install: 즉시 활성화
 self.addEventListener('install', (event) => {
