@@ -1,6 +1,6 @@
 // 건강어때 PWA Service Worker
 // 버전 올리면 모든 클라이언트가 자동 업데이트됨
-const SW_VERSION = "v155-urine-remove-4weeks-literal-2026-12-04";
+const SW_VERSION = "v156-analyze-rule-based-feedback-inbody-bp-glucose-2026-12-04";
 
 // install: 즉시 활성화
 self.addEventListener('install', (event) => {

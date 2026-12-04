@@ -25029,6 +25029,119 @@ function _buildSparkArea(values, color, height=90) {
   </svg>`;
 }
 
+// 💡 룰 기반 피드백 카드 (인바디/혈당/혈압 공용 · 공포 표현 금지)
+function _buildFeedbackCard({ title, level, lines, cta }) {
+  const COLORS = {
+    good:    { bg:'#F0FDF4', border:'#BBF7D0', text:'#166534', tag:'#16A34A' },
+    caution: { bg:'#FFFBEB', border:'#FDE68A', text:'#854D0E', tag:'#D97706' },
+    watch:   { bg:'#EFF6FF', border:'#BFDBFE', text:'#1E40AF', tag:'#2563EB' },
+    none:    { bg:'#F8FAFC', border:'#E2E8F0', text:'#475569', tag:'#64748B' }
+  };
+  const c = COLORS[level] || COLORS.none;
+  const linesHtml = lines.map(l => `<div style="font-size:11.5px;color:${c.text};font-weight:600;line-height:1.55;margin-top:3px">${l}</div>`).join('');
+  const ctaHtml = cta ? `<button onclick="${cta.action}" style="margin-top:9px;background:${c.tag};color:#FFF;border:0;padding:8px 13px;border-radius:9px;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit">${cta.label} ›</button>` : '';
+  return `<div style="background:${c.bg};border:1px solid ${c.border};border-radius:12px;padding:12px 14px;margin-top:12px">
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">
+      <span style="font-size:13px">💡</span>
+      <span style="font-size:12.5px;font-weight:900;color:${c.text};letter-spacing:-.2px">${title}</span>
+    </div>
+    ${linesHtml}
+    ${ctaHtml}
+  </div>`;
+}
+
+// 📝 인바디 피드백 룰
+function _feedbackInbody(latest, delta, count) {
+  const bf = latest.body_fat_pct;
+  const mm = latest.muscle_mass_kg;
+  if (bf == null) return _buildFeedbackCard({
+    title: '첫 측정을 시작해보세요', level:'none',
+    lines: ['정기 측정하면 변화 추이가 보여요.'],
+    cta: { label:'결과지 찍기', action:'openBodyLogModal()' }
+  });
+  let title, level, lines = [];
+  if (bf >= 25) {
+    title = '체지방률 관리 구간'; level = 'caution';
+    lines.push('유산소 30분·주 3회 + 식단에서 가공탄수 줄이기');
+  } else if (bf >= 20) {
+    title = '체지방률 약간 높은 편'; level = 'watch';
+    lines.push('단백질 체중×1g 이상 + 걷기 매일 20분이면 효과 커요.');
+  } else if (bf >= 15) {
+    title = '체지방률 정상 · 유지'; level = 'good';
+    lines.push('지금 루틴 유지가 정답. 단백질만 잘 챙기세요.');
+  } else {
+    title = '체지방률 낮은 편'; level = 'caution';
+    lines.push('에너지 섭취·단백질 체크. 너무 빠른 감량은 근손실 위험.');
+  }
+  if (delta != null && count >= 2) {
+    if (delta < -0.3) lines.push(`↓ 지난번 대비 ${Math.abs(delta)}% 감소 · 잘하고 있어요`);
+    else if (delta > 0.3) lines.push(`↑ 지난번 대비 ${delta}% 증가 · 식단 체크`);
+    else lines.push(`변화 작음 · 1~2주 더 유지 관찰`);
+  }
+  return _buildFeedbackCard({ title, level, lines });
+}
+
+// 📝 혈당 피드백 룰 (공복·수시 모두 간결 통합)
+function _feedbackGlucose(latest, avg, count, context) {
+  if (latest == null) return _buildFeedbackCard({
+    title: '첫 측정을 시작해보세요', level:'none',
+    lines: ['정기 측정하면 식단·운동 효과가 보여요.'],
+    cta: { label:'혈당 입력', action:'openGlucoseMeasureSheet()' }
+  });
+  let title, level, lines = [];
+  const isFasting = context === 'fasting';
+  if (latest < 70) {
+    title = '혈당 낮은 편'; level = 'caution';
+    lines.push('어지러움·식은땀 있으면 당 15g 섭취. 반복되면 병원 상담.');
+  } else if (latest <= (isFasting ? 99 : 139)) {
+    title = '혈당 정상 범위'; level = 'good';
+    lines.push('지금 식단·활동 패턴 유지. 하루 30분 걷기로 더 안정.');
+  } else if (latest <= (isFasting ? 125 : 199)) {
+    title = '혈당 경계 구간'; level = 'caution';
+    lines.push('저녁 탄수 ↓ + 식후 10분 산책 · 다음 측정은 아침 공복에.');
+  } else {
+    title = '혈당 높은 편 · 관심 필요'; level = 'caution';
+    lines.push('3일 연속 측정해서 평균 보기. 동일 패턴이면 병원 상담.');
+  }
+  if (avg != null && count >= 3) {
+    const diff = latest - avg;
+    if (diff < -5) lines.push(`↓ 평균 대비 ${Math.abs(diff)} 낮음 · 안정 추세`);
+    else if (diff > 5) lines.push(`↑ 평균 대비 ${diff} 높음 · 최근 식단 점검`);
+  }
+  return _buildFeedbackCard({ title, level, lines });
+}
+
+// 📝 혈압 피드백 룰 (수축기 기준)
+function _feedbackBp(latest, sysAvg, count) {
+  if (!latest) return _buildFeedbackCard({
+    title: '첫 측정을 시작해보세요', level:'none',
+    lines: ['아침·저녁 같은 시간대에 재면 추세가 정확해져요.'],
+    cta: { label:'혈압 입력', action:'openBpMeasureSheet()' }
+  });
+  const sys = latest.bp_systolic, dia = latest.bp_diastolic;
+  let title, level, lines = [];
+  if (sys >= 140 || dia >= 90) {
+    title = '고혈압 구간'; level = 'caution';
+    lines.push('하루 2회 (아침·저녁) 3일 측정 후 평균 보기. 평균도 높으면 병원 상담.');
+    lines.push('저염 메뉴 추천 + 유산소 주 3회부터.');
+  } else if (sys >= 130 || dia >= 80) {
+    title = '혈압 경계 구간'; level = 'caution';
+    lines.push('소금 간 줄이고 국물 남기기. 3일 아침 측정으로 평균 체크.');
+  } else if (sys >= 120) {
+    title = '혈압 주의 전 단계'; level = 'watch';
+    lines.push('아직 정상이에요. 걷기 20분/일만 유지해도 충분.');
+  } else {
+    title = '혈압 정상 · 유지'; level = 'good';
+    lines.push('이상적인 수치. 소금·수면·스트레스만 꾸준히 관리.');
+  }
+  if (sysAvg != null && count >= 3) {
+    const diff = sys - sysAvg;
+    if (diff < -5) lines.push(`↓ 평균 대비 ${Math.abs(diff)} 낮음 · 좋은 추세`);
+    else if (diff > 5) lines.push(`↑ 평균 대비 ${diff} 높음 · 최근 상태 점검`);
+  }
+  return _buildFeedbackCard({ title, level, lines });
+}
+
 function _renderAnalyzeInbody(box, logs) {
   const latest = logs[0] || {};
   const fatValues = logs.map(l => l.body_fat_pct).filter(v => v != null);
@@ -25057,6 +25170,8 @@ function _renderAnalyzeInbody(box, logs) {
       ${_mkRow('기초대사량 (BMR)', latest.bmr_kcal, 'kcal')}
       ${_mkRow('내장지방 레벨', latest.visceral_fat_level, '')}
     </div>
+
+    ${_feedbackInbody(latest, delta, fatValues.length)}
 
     <div style="display:flex;gap:6px;margin-top:14px">
       <button onclick="openBodyLogModal()" style="flex:1;background:#2563EB;color:#FFF;border:0;padding:12px;border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer;font-family:inherit">📷 결과지 찍기</button>
@@ -25093,6 +25208,8 @@ function _renderAnalyzeGlucose(box, logs) {
       }).join('') || '<div style="color:#94A3B8;font-size:11px;padding:10px 0">아직 기록 없음</div>'}
     </div>
 
+    ${_feedbackGlucose(latest, avg, values.length, (logs[0]||{}).glucose_context)}
+
     <button onclick="openGlucoseMeasureSheet()" style="width:100%;background:#2563EB;color:#FFF;border:0;padding:12px;border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer;font-family:inherit;margin-top:14px">+ 혈당 입력</button>`;
 }
 
@@ -25118,6 +25235,8 @@ function _renderAnalyzeBp(box, logs) {
         return `<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px dashed #F0F1F5;font-size:11.5px"><span style="color:#52698F;font-weight:700">${d}</span><span style="font-weight:900">${l.bp_systolic}/${l.bp_diastolic}</span></div>`;
       }).join('') || '<div style="color:#94A3B8;font-size:11px;padding:10px 0">아직 기록 없음</div>'}
     </div>
+
+    ${_feedbackBp(latest, sysAvg, bps.length)}
 
     <button onclick="openBpMeasureSheet()" style="width:100%;background:#2563EB;color:#FFF;border:0;padding:12px;border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer;font-family:inherit;margin-top:14px">+ 혈압 입력</button>`;
 }
