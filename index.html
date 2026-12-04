@@ -24950,6 +24950,40 @@ async function renderReportSummary() {
     else if (mu.text.includes('↓')) mission = '💪 다음 주: 근력 운동 늘리기';
     else if (highlights.length >= 2) mission = '🔥 이번 리듬 유지!';
     if (mi) mi.textContent = mission;
+
+    // 📝 지표별 분석 & 가이드 카드 (분석 탭의 룰 기반 피드백 재사용)
+    try {
+      const feedbackBox = document.getElementById('rptFeedbackList');
+      if (feedbackBox) {
+        const latestInbody = logs[0] || {};
+        const fatValues = logs.map(l => l.body_fat_pct).filter(v => v != null);
+        const fatDelta = fatValues.length >= 2 ? +(fatValues[0] - fatValues[fatValues.length-1]).toFixed(1) : null;
+
+        const gluValues = logs.map(l => l.glucose_mg_dl).filter(v => v != null);
+        const gluLatest = gluValues[0];
+        const gluAvg = gluValues.length ? Math.round(gluValues.reduce((a,b)=>a+b,0)/gluValues.length) : null;
+        const gluCtx = (logs.find(l => l.glucose_mg_dl != null) || {}).glucose_context;
+
+        const bps = logs.filter(l => l.bp_systolic && l.bp_diastolic);
+        const bpLatestItem = bps[0];
+        const sysAvg = bps.length ? Math.round(bps.reduce((a,b)=>a+b.bp_systolic,0)/bps.length) : null;
+
+        feedbackBox.innerHTML = `
+          <div style="background:#FFF;border:1px solid #EDEFF4;border-radius:14px;padding:13px;margin-bottom:9px">
+            <div style="font-size:11.5px;font-weight:900;color:#0F172A;margin-bottom:4px">🧬 인바디</div>
+            ${_feedbackInbody(latestInbody, fatDelta, fatValues.length)}
+          </div>
+          <div style="background:#FFF;border:1px solid #EDEFF4;border-radius:14px;padding:13px;margin-bottom:9px">
+            <div style="font-size:11.5px;font-weight:900;color:#0F172A;margin-bottom:4px">💉 혈당</div>
+            ${_feedbackGlucose(gluLatest, gluAvg, gluValues.length, gluCtx)}
+          </div>
+          <div style="background:#FFF;border:1px solid #EDEFF4;border-radius:14px;padding:13px">
+            <div style="font-size:11.5px;font-weight:900;color:#0F172A;margin-bottom:4px">🩺 혈압</div>
+            ${_feedbackBp(bpLatestItem, sysAvg, bps.length)}
+          </div>
+        `;
+      }
+    } catch(e) { console.warn('[report feedback cards]', e); }
   } catch(e) { console.warn('[report summary]', e); }
 }
 
@@ -34319,6 +34353,12 @@ async function mrsFeedback(action) {
         <div style="padding:9px 10px;background:#F8FAFC;border-radius:8px"><div style="font-size:10px;color:#52698F;font-weight:800">혈당</div><div id="rptChgGlucose" style="font-size:15px;font-weight:900">—</div></div>
         <div style="padding:9px 10px;background:#F8FAFC;border-radius:8px"><div style="font-size:10px;color:#52698F;font-weight:800">혈압</div><div id="rptChgBp" style="font-size:15px;font-weight:900">—</div></div>
       </div>
+    </div>
+
+    <!-- ═════════ 📝 지표별 분석 & 가이드 (신규 · 룰 기반 피드백) ═════════ -->
+    <div style="margin-bottom:12px">
+      <div style="font-size:12px;font-weight:900;color:#0F172A;margin:4px 2px 8px">📝 지표별 분석 & 가이드</div>
+      <div id="rptFeedbackList"></div>
     </div>
 
     <!-- 기간 탭 · 오늘 / 일주일 / 한달 -->
